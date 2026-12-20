@@ -171,6 +171,12 @@ footer{margin-top:40px;color:var(--ink-3);font-size:.85rem;text-align:center}
         <button class="btn ghost" id="btnImport" type="button" title="משתמש בעסקים ובביקורות מהסריקה האחרונה ב-Leads Radar, בלי עלות Google נוספת">📥 מהסריקה האחרונה ב-Leads Radar</button>
         <button class="btn ghost sm" id="btnDemo" type="button">🧪 הדגמה עם נתוני דוגמה</button>
       </div>
+      <div class="btns">
+        <button class="btn ghost" id="btnLastScan" type="button" style="display:none" title="פותח את הסריקה האחרונה ששמורה בדפדפן הזה, בלי לסרוק שוב ובלי עלות">🕘 הסריקה השמורה האחרונה</button>
+        <button class="btn ghost sm" id="btnLoadFile" type="button" title="פותח קובץ JSON ששמרתם עם «💾 שמירת הסריקה»">📂 טען קובץ סריקה</button>
+        <input type="file" id="scanFile" accept=".json,application/json" style="display:none">
+      </div>
+      <div class="note" id="savedNote"></div>
       <div class="note" id="cost"></div>
       <div class="note" id="modeNote"></div>
       <div class="err" id="err"></div>
@@ -825,12 +831,36 @@ $("#btnCsv").onclick=()=>{
   S.biz.forEach(b=>rows.push(["עסק",b.name,b.hood,b.phone,mapsUrl(b),b.website||"",b.rating,b.count,CUST_NEEDS.filter(n=>b.cn[n.id].pain>0).map(n=>n.he+" "+Math.round(b.cn[n.id].pain)).join(" | "),b.own.map(o=>o.t).join(" | "),b.asp.join(" | "),b.replyRate==null?"":b.replyRate+"%"]));
   download("needs-map-"+new Date().toISOString().slice(0,10)+".csv","﻿"+rows.map(r=>r.map(csvCell).join(",")).join("\n"),"text/csv;charset=utf-8");
 };
-$("#btnJson").onclick=()=>download("needs-map-"+new Date().toISOString().slice(0,10)+".json",JSON.stringify({v:1,at:Date.now(),center:S.center,R:S.R,kw:S.kw,city:S.city,biz:S.biz.map(b=>({id:b.id,name:b.name,address:b.address,phone:b.phone,website:b.website,rating:b.rating,count:b.count,type:b.type,maps:b.maps,loc:b.loc,evening:b.evening,reservable:b.reservable,hood:b.hood,photos:b.photos||[]})),reviews:S.reviews,demand:S.demand},null,1),"application/json");
+function scanData(){ return {v:1,app:"needs-map",at:Date.now(),center:S.center,R:S.R,kw:S.kw,city:S.city,biz:S.biz.map(b=>({id:b.id,name:b.name,address:b.address,phone:b.phone,website:b.website,rating:b.rating,count:b.count,type:b.type,maps:b.maps,loc:b.loc,evening:b.evening,reservable:b.reservable,hood:b.hood,photos:b.photos||[]})),reviews:S.reviews,demand:S.demand}; }
+$("#btnJson").onclick=()=>download("needs-map-"+new Date().toISOString().slice(0,10)+(S.kw?"-"+S.kw.replace(/[^\w\u0590-\u05ff]+/g,"-"):"")+".json",JSON.stringify(scanData(),null,1),"application/json");
+
+/* ---------- saved scans: auto-save in this browser (also goes into the Leads Radar Drive backup, prefix hub_) + load from file ---------- */
+const SCAN_KEY="hub_nm_scan";
+function saveScanLocal(){ if(!S||S.demo) return; try{ localStorage.setItem(SCAN_KEY,JSON.stringify(scanData())); }catch(e){ $("#savedNote").innerHTML="⚠️ הסריקה גדולה מדי לשמירה אוטומטית בדפדפן. שמרו אותה כקובץ עם «💾 שמירת הסריקה (JSON)»."; return; } updateSavedNote(); }
+function updateSavedNote(){ const d=LS.get(SCAN_KEY,null), b=$("#btnLastScan");
+  if(!d||!d.biz||!d.biz.length){ b.style.display="none"; return; }
+  const when=new Date(d.at).toLocaleString("he-IL",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
+  b.style.display=""; b.textContent=`🕘 הסריקה השמורה (${when} · ${d.biz.length} עסקים${d.kw?" · "+d.kw:""})`;
+  $("#savedNote").innerHTML="כל סריקה נשמרת אוטומטית בדפדפן הזה, ונכנסת גם לגיבוי הדרייב של <a href=\"https://shaharprod.github.io/leads-niche-hub/leads-radar/\">Leads Radar</a> (☁️ גיבוי). לשמירה כקובץ: «💾 שמירת הסריקה (JSON)» בתוצאות."; }
+async function loadScan(d,label){
+  showErr("");
+  if(!d||!Array.isArray(d.biz)||!d.biz.length||!d.center){ showErr("הקובץ הזה לא סריקה של מפת הצרכים."); return; }
+  S={demo:false,loaded:true,center:d.center,R:d.R||1500,kw:d.kw||"",city:d.city||"",biz:d.biz,reviews:d.reviews||[],demand:d.demand||[]};
+  center={...S.center}; $("#rad").value=S.R; radLbl(); if(S.kw) $("#kw").value=S.kw; if(S.city) $("#city").value=S.city;
+  if(mapsKey()&&!gmap) await initMap();
+  if(gmap){ gmap.setCenter(center); if(pin) pin.setPosition(center); if(radCircle){ radCircle.setCenter(center); radCircle.setRadius(S.R); } }
+  analyze(); renderAll(); $("#out").scrollIntoView({behavior:"smooth"});
+  $("#savedNote").innerHTML=`✓ נפתחה ${E(label)} מ-${E(new Date(d.at).toLocaleString("he-IL"))}: ${d.biz.length} עסקים, ${(d.reviews||[]).length} ביקורות. בלי סריקה חדשה ובלי עלות.`;
+}
+$("#btnLastScan").onclick=()=>loadScan(LS.get(SCAN_KEY,null),"הסריקה השמורה");
+$("#btnLoadFile").onclick=()=>$("#scanFile").click();
+$("#scanFile").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  try{ const d=JSON.parse(await f.text()); await loadScan(d,"הסריקה מהקובץ "+f.name); saveScanLocal(); }catch(err){ showErr("לא הצלחתי לקרוא את הקובץ: "+E(err.message)); } };
 
 /* ---------- pipeline ---------- */
-function lockUI(on){ ["#btnRun","#btnImport","#btnDemo"].forEach(s=>$(s).disabled=on); }
+function lockUI(on){ ["#btnRun","#btnImport","#btnDemo","#btnLastScan","#btnLoadFile"].forEach(s=>$(s).disabled=on); }
 async function finish(){
-  analyze(); LS.set("hub_nm_last",{at:Date.now(),center:S.center,R:S.R,kw:S.kw,city:S.city,bizN:S.biz.length}); renderAll();
+  analyze(); LS.set("hub_nm_last",{at:Date.now(),center:S.center,R:S.R,kw:S.kw,city:S.city,bizN:S.biz.length}); renderAll(); saveScanLocal();
   $("#out").scrollIntoView({behavior:"smooth"});
 }
 async function classifyAndDemand(){
@@ -933,7 +963,7 @@ $("#dlgSave").onclick=()=>{ const hadKey=!!mapsKey(); NM.gkey=$("#gkey").value.t
   if(q.get("r")) $("#rad").value=Math.max(300,Math.min(5000,+q.get("r")||1500));
   if(q.get("kw")) $("#kw").value=q.get("kw");
   if(q.get("addr")) $("#addr").value=q.get("addr");
-  radLbl(); bizLbl(); updateModeNote(); updateCost();
+  radLbl(); bizLbl(); updateModeNote(); updateCost(); updateSavedNote();
   if(mapsKey()) initMap(); else $("#map").innerHTML=NOKEY_HTML;
   if(q.get("demo")==="1") $("#btnDemo").click();
 })();
