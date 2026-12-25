@@ -1,4 +1,4 @@
-/** Plain Node host for the connector (used by the Hugging Face Space). */
+/** Plain Node host for the connector (any Node 22 hosting). */
 import http from "node:http";
 import app from "./api/mcp.js";
 http.createServer(async (req, res) => {

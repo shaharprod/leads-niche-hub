@@ -35,7 +35,7 @@ button.on,.pri{background:var(--acc);color:var(--card);border-color:var(--acc)}.
  <p class="mut" id="wordsLine"></p><p class="st" id="st" aria-live="polite"></p>
  <div id="map" role="application" aria-label="מפת ערים ועסקים"></div>
  <div class="lg"><span><i class="dot" style="background:var(--hot)"></i>סימן חזק</span><span><i class="dot" style="background:var(--mid)"></i>סימן בינוני</span><span><i class="dot" style="background:var(--low)"></i>סימן אחד</span><span><i class="dot" style="background:var(--acc)"></i>עסק</span></div>
- <div class="chips" id="cityList"></div>
+ <div class="chips" id="cityList"></div><button type="button" id="re" hidden>🔄 בדוק שוב עכשיו בגוגל</button>
  <p class="mut">הנתון הוא מה שגוגל משלים כשמקלידים את המילה עם שם העיר. הוא מראה שמחפשים את זה שם, לא כמה, וגוגל לא מגלה מי חיפש.</p>
  <h2 style="font-size:16px;margin-top:10px">מדידה ומעקב בכלים של גוגל</h2><div class="chips" id="goog"></div>
 </section>
@@ -67,17 +67,21 @@ const about=(s,w)=>w.split(/\s+/).filter(x=>x.length>2).every(x=>s.includes(x.re
 function initMap(){ if(map||!window.L) return; map=L.map("map",{scrollWheelZoom:false}).setView([31.9,34.95],8);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map); cityL=L.layerGroup().addTo(map); bizL=L.layerGroup().addTo(map); }
 const color=n=>css(n>=4?"--hot":n>=2?"--mid":"--low");
-async function search(need,text){
+async function search(need,text,live){
   const my=++run; cur={need,words:need?need.cityWords:[text],title:need?need.he:text,hits:[]};
   document.querySelectorAll("#needs button").forEach(b=>{const on=!!need&&b.dataset.id===need.id;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
   $("#s2").hidden=false;$("#s3").hidden=true;$("#s4").hidden=false;initMap();if(map){map.invalidateSize();cityL.clearLayers();bizL.clearLayers();map.setView([31.9,34.95],8)}else $("#map").textContent="המפה לא נטענה. רעננו את הדף.";
   $("#wordsLine").textContent=need?`המילים שבדקנו: ${cur.words.join(" · ")}. הסימן: ${need.sign}.`:`המילה שבדקנו: ${text}`;
   $("#cityList").innerHTML="";links();founds();$("#s2").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
-  const jobs=[],hit={};let done=0,ok=0;D.cities.forEach(c=>cur.words.forEach(w=>jobs.push([c,w])));
-  await pool(jobs,6,async([c,w])=>{ if(my!==run)return; try{const r=await suggest(w+" "+c.n);ok++;r.forEach(s=>{s=String(s).trim();if(inCity(s,c.n)&&about(s,w)&&!NOISE.test(s))(hit[c.n]??=new Set).add(s)})}catch(e){} done++; if(my===run)$("#st").textContent=`בודק ערים… ${Math.round(done/jobs.length*100)}%`; });
-  if(my!==run) return;
+  const hit={};let ok=0,note="";
+  if(need&&need.snap&&!live){ Object.entries(need.snap).forEach(([c,l])=>hit[c]=new Set(l));ok=1;note=` הסריקה מ-${D.snapAt}.`; } else {
+  const jobs=[];let done=0,bad=[];D.cities.forEach(c=>cur.words.forEach(w=>jobs.push([c,w])));
+  const one=async([c,w])=>{ if(my!==run)return; try{const r=await suggest(w+" "+c.n);ok++;r.forEach(s=>{s=String(s).trim();if(inCity(s,c.n)&&about(s,w)&&!NOISE.test(s))(hit[c.n]??=new Set).add(s)})}catch(e){bad.push([c,w])} done++; if(my===run)$("#st").textContent=`בודק ערים… ${Math.min(99,Math.round(done/jobs.length*100))}%`; };
+  await pool(jobs,4,one); if(bad.length&&my===run){const again=bad;bad=[];await new Promise(r=>setTimeout(r,1500));await pool(again,2,one)}
+  if(my!==run) return; if(bad.length)note=` ${bad.length} מתוך ${jobs.length} בדיקות לא נענו, ולכן ייתכן שחסרות ערים.`; }
+  $("#re").hidden=!need;
   cur.hits=D.cities.filter(c=>hit[c.n]).map(c=>({...c,list:[...hit[c.n]]})).sort((a,b)=>b.list.length-a.list.length);
-  $("#st").textContent=!ok?"גוגל לא ענה. נסו שוב בעוד רגע.":cur.hits.length?`נמצא סימן לחיפוש ב-${cur.hits.length} מתוך ${D.cities.length} ערים. לחצו על עיר.`:"לא נמצא סימן בערים שבדקנו. נסו מילה כללית יותר, או בחרו עיר מהרשימה.";
+  $("#st").textContent=!ok?"גוגל לא ענה. נסו שוב בעוד רגע.":cur.hits.length?`נמצא סימן לחיפוש ב-${cur.hits.length} מתוך ${D.cities.length} ערים. לחצו על עיר.${note}`:`לא נמצא סימן בערים שבדקנו.${note} נסו מילה כללית יותר, או בחרו עיר מהרשימה.`;
   const show=cur.hits.length?cur.hits:D.cities.slice(0,12).map(c=>({...c,list:[]}));
   $("#cityList").innerHTML=show.map(c=>`<button class="city" type="button" data-c="${E(c.n)}">${E(c.n)}${c.list.length?`&nbsp;<b>${c.list.length}</b>`:""}</button>`).join("");
   if(map) cur.hits.forEach(c=>L.circleMarker([c.lat,c.lng],{radius:8+Math.min(10,c.list.length*1.5),color:color(c.list.length),fillColor:color(c.list.length),fillOpacity:.65,weight:2}).bindTooltip(`${E(c.n)}: ${c.list.slice(0,4).map(E).join(", ")}`,{direction:"top"}).on("click",()=>city(c.n)).addTo(cityL));
@@ -106,6 +110,6 @@ function links(){
 function founds(){ const f=cur.need?D.found.filter(x=>x.n.includes(cur.need.id)&&(!x.end||new Date(x.end+"T23:59:59")>=new Date())):[];
   $("#found").innerHTML=f.length?f.map(x=>`<article class="c"><h3><a href="${E(x.u)}" target="_blank" rel="noopener">${E(x.t)}</a></h3><div class="mut">${E([x.src,x.pay,x.end?"עד "+x.end.split("-").reverse().map(Number).join("."):""].filter(Boolean).join(" · "))}</div><p class="mut">${E(x.note)}</p></article>`).join("")+`<p class="mut">נבדק ב-${E(D.checked)}. הרשימה לא מתעדכנת לבד.</p>`:`<p class="mut">אין בקשות פתוחות שמורות לצורך הזה.</p>`; }
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.id){const n=D.needs.find(x=>x.id===b.dataset.id);$("#word").value="";search(n)}else if(b.dataset.c)city(b.dataset.c);else if(b.dataset.m){const t=cur.need.msg.replace("{name}",b.dataset.m)+"\n"+D.sign;try{await navigator.clipboard.writeText(t);b.textContent="✓ הועתק"}catch(x){prompt("העתיקו את ההודעה:",t)}setTimeout(()=>b.textContent="📋 הודעה",1800)}});
-const go=()=>{const v=$("#word").value.trim();if(!v)return $("#word").focus();search(D.needs.find(n=>n.he===v),v)};$("#go").onclick=go;$("#word").onkeydown=e=>{if(e.key==="Enter")go()};
+const go=()=>{const v=$("#word").value.trim();if(!v)return $("#word").focus();search(D.needs.find(n=>n.he===v),v)};$("#go").onclick=go;$("#re").onclick=()=>search(cur.need,null,true);$("#word").onkeydown=e=>{if(e.key==="Enter")go()};
 fetch("data.json").then(r=>r.json()).then(async d=>{D=d;$("#needs").innerHTML=d.needs.map(n=>`<button type="button" data-id="${n.id}" aria-pressed="false">${E(n.he)}</button>`).join("");const p=new URLSearchParams(location.search),q=p.get("need")||p.get("word");if(q){const n=d.needs.find(x=>x.id===q||x.he===q);await search(n,q);if(p.get("city")&&d.cities.some(c=>c.n===p.get("city")))city(p.get("city"))}}).catch(()=>$("#needs").textContent="הנתונים לא נטענו. רעננו את הדף.");
 </script></body></html>

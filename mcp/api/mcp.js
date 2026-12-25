@@ -44,9 +44,11 @@ function createServer() {
       if (!need === !word) throw new Error("Give exactly one of: need, word.");
       const d = await getData(), words = need ? needOf(d, need).cityWords : [word], jobs = d.cities.flatMap(c => words.map(w => [c.n, w])), hit = {}; let ok = 0;
       await pool(jobs, 12, async ([c, w]) => { try { const r = await suggest(w + " " + c); ok++; for (const s of r) if (inCity(s, c) && about(s, w) && !NOISE.test(s)) (hit[c] ??= new Set()).add(s); } catch { } });
-      if (!ok) throw new Error("Google autocomplete did not answer. Try again in a minute.");
+      const snap = need && ok < jobs.length ? needOf(d, need).snap : null;
+      if (snap) for (const [c, l] of Object.entries(snap)) for (const s of l) (hit[c] ??= new Set()).add(s);
+      if (!ok && !snap) throw new Error("Google autocomplete did not answer. Try again in a minute.");
       const cities = Object.entries(hit).map(([city, s]) => ({ city, phrases: [...s] })).sort((a, b) => b.phrases.length - a.phrases.length);
-      return reply({ words_checked: words, cities_checked: d.cities.length, failed_requests: jobs.length - ok, cities, map: HUB + "radar/?" + (need ? "need=" + enc(needOf(d, need).id) : "word=" + enc(word)), google_trends: "https://trends.google.com/trends/explore?geo=IL&hl=iw&q=" + enc(words[0]) });
+      return reply({ words_checked: words, cities_checked: d.cities.length, failed_requests: jobs.length - ok, saved_scan_added: snap ? d.snapAt : null, cities, map: HUB + "radar/?" + (need ? "need=" + enc(needOf(d, need).id) : "word=" + enc(word)), google_trends: "https://trends.google.com/trends/explore?geo=IL&hl=iw&q=" + enc(words[0]) });
     });
 
   server.registerTool("radar_find_businesses", { title: "עסקים מתאימים בעיר", description: "Find independent businesses in a city whose type fits a need, from OpenStreetMap (chains are filtered out, coverage is partial). Returns name, type, public business phone, website, address and links to Google Maps and Leads Radar.",
