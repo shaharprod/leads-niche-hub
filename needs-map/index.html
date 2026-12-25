@@ -144,6 +144,7 @@ footer{margin-top:40px;color:var(--ink-3);font-size:.85rem;text-align:center}
       <a class="chip" href="https://shaharprod.github.io/leads-niche-hub/">🏠 ה-Hub</a>
       <a class="chip" href="https://shaharprod.github.io/leads-niche-hub/niche-hunter/">💡 צייד הנישות</a>
       <a class="chip" href="https://shaharprod.github.io/leads-niche-hub/leads-radar/">📍 Leads Radar</a>
+      <a class="chip" href="#needSearch">🎯 חיפוש צורך ספציפי</a>
       <button class="chip" id="btnSettings" type="button">⚙️ הגדרות</button>
       <button class="chip" id="btnTheme" type="button">🌓</button>
     </div>
@@ -183,6 +184,14 @@ footer{margin-top:40px;color:var(--ink-3);font-size:.85rem;text-align:center}
       <ol class="steps" id="steps"></ol>
     </div>
     <div class="panel" style="padding:10px"><div id="map"><div style="max-width:440px;line-height:1.8">אין עדיין מפתח Google בדפדפן הזה, ולכן המפה לא מוצגת.<br>1. פותחים את <b>⚙️ הגדרות</b> (למעלה משמאל) ומדביקים שם את מפתח Google Maps.<br>או: 2. שומרים אותו ב-<a href="https://shaharprod.github.io/leads-niche-hub/leads-radar/" target="_blank" rel="noopener">Leads Radar של ה-Hub</a> › ⚙️ הגדרות.<br>אפשר גם לנסות עכשיו «🧪 הדגמה עם נתוני דוגמה».</div></div></div>
+  </div>
+
+  <div class="panel" id="needSearch" style="margin-top:16px">
+    <h2 style="margin:0">🎯 חיפוש צורך ספציפי</h2>
+    <p class="sub">מי מחפש עכשיו את מה שאתם מוכרים. בוחרים צורך או כותבים אחד משלכם. לא צריך מפתח ואין עלות.</p>
+    <div class="btns" id="nsChips"></div>
+    <div class="row" style="margin-top:12px"><input type="text" id="nsQ" aria-label="צורך לחיפוש" placeholder="לדוגמה: בוט מענה קולי"><button class="btn" id="nsGo" type="button" style="flex:0 0 auto">🔍 חפש</button></div>
+    <div id="nsOut" aria-live="polite"></div>
   </div>
 
   <div id="out" style="display:none">
@@ -955,6 +964,77 @@ $("#btnSettings").onclick=()=>{
 $("#maxRev").oninput=()=>$("#maxRevLbl").textContent=$("#maxRev").value;
 $("#dlgClose").onclick=()=>$("#dlg").close();
 $("#dlgSave").onclick=()=>{ const hadKey=!!mapsKey(); NM.gkey=$("#gkey").value.trim(); NM.aiKey=$("#aiKey").value.trim(); NM.aiProv=$("#aiProv").value; NM.apify=$("#apify").value.trim(); NM.maxRev=+$("#maxRev").value; NM.sign=$("#signName").value.trim()||NM.sign; saveNM(); updateModeNote(); updateCost(); $("#dlg").close(); if(!hadKey && mapsKey()) initMap(); };
+
+/* ---------- specific need search ---------- */
+const NS_NEEDS=[
+  {id:"voice",   he:"מענה קולי",               q:["מענה קולי לעסק","מענה טלפוני לעסק"]},
+  {id:"voicebot",he:"בוט מענה קולי",           q:["בוט קולי","סוכן קולי"]},
+  {id:"wa",      he:"סוכן בוואטסאפ",           q:["בוט וואטסאפ","סוכן וואטסאפ"]},
+  {id:"build",   he:"בניית סוכן",              q:["בניית סוכן AI","פיתוח סוכן AI"]},
+  {id:"spec",    he:"אפיון סוכנים",            q:["אפיון סוכן AI","אפיון סוכנים"]},
+  {id:"impl",    he:"אפיון הטמעת בינה מלאכותית",q:["הטמעת בינה מלאכותית","הטמעת AI"]},
+  {id:"advisor", he:"יועץ בינה מלאכותית",      q:["יועץ בינה מלאכותית","יועץ AI"]},
+  {id:"teacher", he:"מרצה/מורה לבינה מלאכותית", q:["מרצה בינה מלאכותית","מורה לבינה מלאכותית","מדריך AI"]}
+];
+/* public requests, checked against their listings. A request disappears by itself after its closing date. */
+const NS_CHECKED="25.12.2026";
+const NS_FOUND=[
+  {n:["wa"],t:"פיתוח בוט לוואטסאפ למענה על שאלות לקוחות",src:"XPlace",u:"https://www.xplace.com/project?id=217506",pub:"3.11.2026",end:"2027-01-01",pay:"2,000 ₪",note:"דורש ניסיון עם WhatsApp Business API"},
+  {n:["wa"],t:"בוט אוטומציה בין וואטסאפ לטלגרם",src:"XPlace",u:"https://www.xplace.com/project?id=217978",pub:"29.11.2026",end:"2027-01-27",pay:"500 ₪",note:"העברת הודעות מקבוצת וואטסאפ לבוט בטלגרם"},
+  {n:["voicebot","wa","build"],t:"גוף שבונה מאגר פרילנסרים ל-Voice AI, בוטים לוואטסאפ ואוטומציה",src:"XPlace",u:"https://www.xplace.com/project?id=218312",pub:"20.12.2026",end:"2027-02-17",pay:"2,000 ₪",note:"המודעה עצמה מחפשת מגייס/ת. ההזדמנות היא להציע את עצמכם למאגר"},
+  {n:["build","spec","impl"],t:"אפיון, פיתוח וליווי פרויקטי AI מקצה לקצה",src:"XPlace",u:"https://www.xplace.com/project?id=218232",pub:"15.12.2026",end:"2027-02-12",pay:"90 ₪ לשעה",note:"תעריף נמוך"},
+  {n:["impl","spec","advisor"],t:"הטמעת AI במשרד עורכי דין",src:"XPlace",u:"https://www.xplace.com/project?id=218106",pub:"7.12.2026",end:"2027-02-05",pay:"10,000 ₪",note:"אפיון, תכנון, הטמעה והדרכת משתמשים"},
+  {n:["impl","advisor"],t:"AI Architect להובלת תהליכי GenAI בארגונים",src:"XPlace",u:"https://www.xplace.com/project?id=218251",pub:"16.12.2026",end:"2027-02-13",pay:"400 ₪ לשעה",note:"תפקיד טכני בכיר, מול חשבונית"},
+  {n:["build","spec"],t:"מכרז משותף: \"סוכן על\" עירוני מבוסס בינה מלאכותית",src:"עיריית רעננה",u:"https://www.raanana.muni.il/gd_bids/%D7%9E%D7%9B%D7%A8%D7%96-%D7%A4%D7%95%D7%9E%D7%91%D7%99-%D7%9E%D7%A9%D7%95%D7%AA%D7%A3-%D7%9E%D7%A1-%D7%A1%D7%A2-11-2026-%D7%9C%D7%A8%D7%9B%D7%99%D7%A9%D7%94-%D7%90%D7%A4%D7%99%D7%95%D7%9F-%D7%94/",pub:"",end:"2027-01-17",pay:"",note:"דורש מוצר מדף קיים. מתאים בעיקר כשותף או קבלן משנה"},
+  {n:["teacher","advisor"],t:"ליווי אישי לעבודה מתקדמת עם Claude",src:"XPlace",u:"https://www.xplace.com/project?id=217883",pub:"22.11.2026",end:"2027-01-21",pay:"200 ₪ לשעה",note:"מרחוק, בעברית. מבקשים שתי דוגמאות לתהליכים שבניתם"},
+  {n:["teacher"],t:"מדריך/ה אישי/ת לבינה מלאכותית לבעל עסק אירועים",src:"תעשייה",u:"https://www.taasiya.co.il/jobs/views/75076.htm",pub:"עודכן 20.12.2026",end:"",pay:"לפי המקובל בשוק",note:"אזור השרון, התקשרות קבועה. הגשה דרך הרשמה חינם לאתר"},
+  {n:["teacher"],t:"מרצה AI Engineering לארגונים",src:"XPlace",u:"https://www.xplace.com/project?id=217858",pub:"19.11.2026",end:"2027-01-17",pay:"200 ₪ לשעה",note:"דורש Python ו-Azure OpenAI"},
+  {n:["teacher","impl"],t:"מרצה AI לסדנאות והדרכות בארגונים (פרילנס)",src:"Indeed · כרמל הדרכה",u:"https://il.indeed.com/viewjob?jk=958dc21828d60256",pub:"",end:"",pay:"לפי שעות",note:"תל אביב. תאריך הפרסום לא מופיע במודעה"}
+];
+const nsOpen=x=>!x.end||new Date(x.end+"T23:59:59")>=new Date();
+const nsDate=s=>s.split("-").reverse().map(Number).join(".");
+function nsLinks(qs){
+  const or=a=>"("+a.map(x=>`"${x}"`).join(" OR ")+")", ask=or(["מחפש","מחפשת","מחפשים","דרוש","ממליצים","המלצה"]), what=or(qs), one=qs[0];
+  const g=(q,t)=>`https://www.google.com/search?hl=iw&gl=il&tbs=qdr:${t}&q=${encodeURIComponent(q)}`;
+  return [
+    ["Google · החודש האחרון",g(`${ask} ${what}`,"m")],
+    ["קבוצות פייסבוק (דרך Google)",g(`site:facebook.com/groups ${ask} ${what}`,"y")],
+    ["פוסטים בפייסבוק",`https://www.facebook.com/search/posts?q=${encodeURIComponent("מחפש "+one)}`],
+    ["פוסטים בלינקדאין",`https://www.linkedin.com/search/results/content/?keywords=${encodeURIComponent("מחפש "+one)}&sortBy=%22date_posted%22`],
+    ["פרויקטים ב-XPlace",g(`site:xplace.com/project ${what}`,"y")],
+    ["מכרזים וקולות קוראים",g(`("מכרז" OR "קול קורא") ${what}`,"y")]
+  ];
+}
+let nsRun=0;
+async function nsSearch(need,text){
+  const my=++nsRun, qs=need?need.q:[text], title=need?need.he:text;
+  document.querySelectorAll("#nsChips button").forEach(b=>{ const on=!!need&&b.dataset.id===need.id; b.classList.toggle("on",on); b.setAttribute("aria-pressed",on); });
+  const found=need?NS_FOUND.filter(x=>x.n.includes(need.id)&&nsOpen(x)):[];
+  $("#nsOut").innerHTML=`
+    <div class="sec"><h4>📌 בקשות פתוחות שנמצאו ל«${E(title)}» (${found.length})</h4>
+    ${found.length?`<div class="cards">${found.map(x=>`<div class="card"><h3><a href="${E(x.u)}" target="_blank" rel="noopener">${E(x.t)}</a></h3>
+      <div class="meta">${E(x.src)}${x.pub?" · "+E(x.pub):""}</div>
+      <div>${x.pay?`<span class="pill p-good">${E(x.pay)}</span>`:""}${x.end?`<span class="pill p-warn">פתוח עד ${nsDate(x.end)}</span>`:""}</div>
+      <div class="note">${E(x.note)}</div></div>`).join("")}</div><p class="note">נבדק מול המודעות ב-${NS_CHECKED}. הרשימה לא מתעדכנת לבד, ובקשה שמועדה עבר נעלמת.</p>`
+      :`<p class="note">אין כרגע בקשות פתוחות שמורות לצורך הזה. מחפשים חיות בקישורים למטה.</p>`}</div>
+    <div class="sec"><h4>🌐 חיפוש חי: מי כותב שהוא מחפש</h4><div class="btns" style="margin-top:4px">${nsLinks(qs).map(([n,u])=>`<a class="btn ghost sm" href="${E(u)}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>
+      <p class="note">פייסבוק ולינקדאין מציגים תוצאות רק למי שמחובר לחשבון.</p></div>
+    <div class="sec"><h4>🔎 מה מקלידים בגוגל על זה</h4><div id="nsSug"><span class="spin"></span></div></div>`;
+  const vars=[]; qs.forEach(q=>vars.push(q,q+" מחיר",q+" לעסק","מחפש "+q,"כמה עולה "+q));
+  const sug=new Set(); let ok=0;
+  await pool(vars,4,async v=>{ try{ const d=await jsonp(`https://suggestqueries.google.com/complete/search?client=firefox&hl=he&gl=il&q=${encodeURIComponent(v)}`); ok++; (d&&d[1]||[]).forEach(s=>sug.add(String(s).trim())); }catch(e){} });
+  if(my!==nsRun) return;
+  $("#nsSug").innerHTML=!ok?`<p class="note">Google לא ענה. נסו שוב בעוד רגע.</p>`:!sug.size?`<p class="note">לא נמצאו השלמות חיפוש לצורך הזה.</p>`
+    :[...sug].slice(0,40).map(s=>`<a class="pill p-acc" style="text-decoration:none;white-space:normal" href="https://www.google.com/search?hl=iw&gl=il&q=${encodeURIComponent(s)}" target="_blank" rel="noopener">${E(s)}</a>`).join("")+`<p class="note">השלמות אוטומטיות של גוגל. סימן לביקוש, לא מספר חיפושים.</p>`;
+}
+(function nsInit(){
+  $("#nsChips").innerHTML=NS_NEEDS.map(n=>`<button class="tab" type="button" data-id="${n.id}" aria-pressed="false">${E(n.he)} <small>(${NS_FOUND.filter(x=>x.n.includes(n.id)&&nsOpen(x)).length})</small></button>`).join("");
+  $("#nsChips").onclick=e=>{ const b=e.target.closest("button"); if(!b) return; const n=NS_NEEDS.find(x=>x.id===b.dataset.id); $("#nsQ").value=n.he; nsSearch(n); };
+  const go=()=>{ const v=$("#nsQ").value.trim(); if(!v){ $("#nsQ").focus(); return; } const n=NS_NEEDS.find(x=>x.he===v||x.q.includes(v)); nsSearch(n,v); };
+  $("#nsGo").onclick=go; $("#nsQ").onkeydown=e=>{ if(e.key==="Enter") go(); };
+  const p=new URLSearchParams(location.search).get("need"), n=p&&NS_NEEDS.find(x=>x.id===p||x.he===p);
+  if(p){ $("#nsQ").value=n?n.he:p; nsSearch(n,p); }
+})();
 
 /* ---------- init ---------- */
 (function init(){
