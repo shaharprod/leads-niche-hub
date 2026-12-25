@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מערכת ראדר</title>
+<meta name="description" content="ממילה שאנשים מחפשים, לעיר שבה מחפשים אותה, לעסקים שם ולפנייה.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#14211d;--mut:#53645d;--line:#d9e1dd;--acc:#0b6b4f;--soft:#e2f1eb;--hot:#c2410c;--mid:#e08a1e;--low:#3b82a0}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1513;--card:#17211d;--ink:#eaf2ee;--mut:#a5b8b0;--line:#2a3833;--acc:#3fbf94;--soft:#183229;--hot:#f0834f;--mid:#f0b054;--low:#6fb3cf}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",Heebo,Arial,sans-serif}
+.w{max-width:980px;margin:0 auto;padding:18px 16px 90px}h1{margin:0;font-size:28px;line-height:1.2}h2{margin:0;font-size:19px}p{margin:4px 0}
+.mut{color:var(--mut);font-size:14px}a{color:var(--acc)}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px;scroll-margin-top:70px}
+.h{display:flex;gap:10px;align-items:center;margin-bottom:8px}.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--card);display:grid;place-items:center;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}button,.b{font:inherit;font-weight:600;min-height:42px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.on,.pri{background:var(--acc);color:var(--card);border-color:var(--acc)}.row{display:flex;gap:8px}input{font:inherit;flex:1;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--mid);outline-offset:2px}
+#map{height:min(62vh,520px);min-height:340px;border-radius:12px;border:1px solid var(--line);z-index:0}
+.st{min-height:24px;font-weight:600}.lg{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mut);margin-top:6px}.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-inline-end:4px}
+.tip{background:var(--soft);border-radius:10px;padding:10px 12px;margin-top:8px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-top:10px}
+.c{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}.c h3{margin:0;font-size:16px}.act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.act .b,.act button{min-height:38px;padding:5px 10px;font-size:14px}
+.city b{color:var(--hot)}[hidden]{display:none!important}.leaflet-container{font:inherit}.leaflet-popup-content{direction:rtl;text-align:right}
+</style>
+</head>
+<body><div class="w">
+<h1>🛰️ מערכת ראדר</h1>
+<p>ממילה שאנשים מחפשים, לעיר שבה מחפשים אותה, לעסקים שם ולפנייה אליהם.</p>
+
+<section id="s1"><div class="h"><span class="num">1</span><h2>איזה צורך מחפשים?</h2></div>
+ <div class="chips" id="needs"></div>
+ <div class="row"><input id="word" aria-label="מילה חופשית" placeholder="או מילה משלך, למשל: דרושה מזכירה"><button class="pri" id="go" type="button">חפש</button></div>
+</section>
+
+<section id="s2" hidden><div class="h"><span class="num">2</span><h2>איפה מחפשים את זה?</h2></div>
+ <p class="mut" id="wordsLine"></p><p class="st" id="st" aria-live="polite"></p>
+ <div id="map" role="application" aria-label="מפת ערים ועסקים"></div>
+ <div class="lg"><span><i class="dot" style="background:var(--hot)"></i>סימן חזק</span><span><i class="dot" style="background:var(--mid)"></i>סימן בינוני</span><span><i class="dot" style="background:var(--low)"></i>סימן אחד</span><span><i class="dot" style="background:var(--acc)"></i>עסק</span></div>
+ <div class="chips" id="cityList"></div>
+ <p class="mut">הנתון הוא מה שגוגל משלים כשמקלידים את המילה עם שם העיר. הוא מראה שמחפשים את זה שם, לא כמה, וגוגל לא מגלה מי חיפש.</p>
+ <h2 style="font-size:16px;margin-top:10px">מדידה ומעקב בכלים של גוגל</h2><div class="chips" id="goog"></div>
+</section>
+
+<section id="s3" hidden><div class="h"><span class="num">3</span><h2 id="t3">התובנה והעסקים</h2></div>
+ <div class="tip" id="insight"></div><p class="st" id="st3" aria-live="polite"></p><div class="g" id="biz"></div>
+ <p class="mut">העסקים מ-OpenStreetMap: מתאימים לפי סוג העסק, ולא נבדק שהם חיפשו בעצמם. הרשימה חלקית, ורשתות סוננו. לבדיקה מלאה פותחים דוח ב-Leads Radar.</p>
+</section>
+
+<section id="s4" hidden><div class="h"><span class="num">4</span><h2>מי כבר ביקש את זה</h2></div><div class="g" id="found"></div>
+ <h2 style="font-size:16px;margin-top:14px">להעמיק ברדארים האחרים</h2><div class="chips" id="tools"></div></section>
+<p class="mut" style="text-align:center;margin-top:24px">שמוליק שחר · ייעוץ והטמעת בינה מלאכותית לעסקים ולבעלי מקצוע · SHAHAR AI PRODUCTIONS<br><a href="https://shaharprod.github.io/leads-niche-hub/">מרכז הלידים והנישות</a></p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),enc=encodeURIComponent;
+const HUB="https://shaharprod.github.io/leads-niche-hub/";
+const OVER=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
+const NOISE=/עירי[יה]|ארנונה|אוניברסיט|מס הכנסה|ביטוח לאומי|משרד הפנים|מכבי|כללית|מאוחדת|לאומית/;
+const CHAIN=/מכבי|לאומית|כללית|מאוחדת|קופת חולים|טיפת חלב|cofix|קופיקס|ארומה|aroma/i;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let D,map,cityL,bizL,cur=null,run=0;
+function jsonp(u,ms=7000){return new Promise((ok,no)=>{const cb="rd_"+Math.random().toString(36).slice(2),s=document.createElement("script"),end=()=>{delete window[cb];s.remove();clearTimeout(t)};const t=setTimeout(()=>{window[cb]=()=>{};s.remove();no(Error("timeout"))},ms);window[cb]=d=>{end();ok(d)};s.onerror=()=>{end();no(Error("net"))};s.src=u+"&callback="+cb;document.head.append(s)})}
+const suggest=async q=>(await jsonp("https://suggestqueries.google.com/complete/search?client=firefox&hl=he&gl=il&q="+enc(q)))[1]||[];
+async function pool(a,n,f){let i=0;await Promise.all(Array.from({length:n},async()=>{while(i<a.length)await f(a[i++])}))}
+const inCity=(s,c)=>new RegExp("(^|\\s)[בלמ]?"+c+"(\\s|$)").test(s);
+const about=(s,w)=>w.split(/\s+/).filter(x=>x.length>2).every(x=>s.includes(x.replace(/^(דרוש|דרושה|דרושים|דרושות)$/,"דרוש")));
+function initMap(){ if(map||!window.L) return; map=L.map("map",{scrollWheelZoom:false}).setView([31.9,34.95],8);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map); cityL=L.layerGroup().addTo(map); bizL=L.layerGroup().addTo(map); }
+const color=n=>css(n>=4?"--hot":n>=2?"--mid":"--low");
+async function search(need,text){
+  const my=++run; cur={need,words:need?need.cityWords:[text],title:need?need.he:text,hits:[]};
+  document.querySelectorAll("#needs button").forEach(b=>{const on=!!need&&b.dataset.id===need.id;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  $("#s2").hidden=false;$("#s3").hidden=true;$("#s4").hidden=false;initMap();if(map){map.invalidateSize();cityL.clearLayers();bizL.clearLayers();map.setView([31.9,34.95],8)}else $("#map").textContent="המפה לא נטענה. רעננו את הדף.";
+  $("#wordsLine").textContent=need?`המילים שבדקנו: ${cur.words.join(" · ")}. הסימן: ${need.sign}.`:`המילה שבדקנו: ${text}`;
+  $("#cityList").innerHTML="";links();founds();$("#s2").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  const jobs=[],hit={};let done=0,ok=0;D.cities.forEach(c=>cur.words.forEach(w=>jobs.push([c,w])));
+  await pool(jobs,6,async([c,w])=>{ if(my!==run)return; try{const r=await suggest(w+" "+c.n);ok++;r.forEach(s=>{s=String(s).trim();if(inCity(s,c.n)&&about(s,w)&&!NOISE.test(s))(hit[c.n]??=new Set).add(s)})}catch(e){} done++; if(my===run)$("#st").textContent=`בודק ערים… ${Math.round(done/jobs.length*100)}%`; });
+  if(my!==run) return;
+  cur.hits=D.cities.filter(c=>hit[c.n]).map(c=>({...c,list:[...hit[c.n]]})).sort((a,b)=>b.list.length-a.list.length);
+  $("#st").textContent=!ok?"גוגל לא ענה. נסו שוב בעוד רגע.":cur.hits.length?`נמצא סימן לחיפוש ב-${cur.hits.length} מתוך ${D.cities.length} ערים. לחצו על עיר.`:"לא נמצא סימן בערים שבדקנו. נסו מילה כללית יותר, או בחרו עיר מהרשימה.";
+  const show=cur.hits.length?cur.hits:D.cities.slice(0,12).map(c=>({...c,list:[]}));
+  $("#cityList").innerHTML=show.map(c=>`<button class="city" type="button" data-c="${E(c.n)}">${E(c.n)}${c.list.length?`&nbsp;<b>${c.list.length}</b>`:""}</button>`).join("");
+  if(map) cur.hits.forEach(c=>L.circleMarker([c.lat,c.lng],{radius:8+Math.min(10,c.list.length*1.5),color:color(c.list.length),fillColor:color(c.list.length),fillOpacity:.65,weight:2}).bindTooltip(`${E(c.n)}: ${c.list.slice(0,4).map(E).join(", ")}`,{direction:"top"}).on("click",()=>city(c.n)).addTo(cityL));
+}
+async function overpass(q){ let err; for(const ep of OVER){ const a=new AbortController(),t=setTimeout(()=>a.abort(),18000); try{const r=await fetch(ep,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+enc(q),signal:a.signal});if(r.ok){const j=await r.json();clearTimeout(t);if(!j.remark||j.elements.length)return j.elements}}catch(e){err=e}finally{clearTimeout(t)} } throw err||Error("אין מענה") }
+async function city(name){
+  const my=run,c={...D.cities.find(x=>x.n===name),...cur.hits.find(x=>x.n===name)},n=cur.need||D.needs[0],list=c.list||[];cur.city=name;
+  document.querySelectorAll("#cityList button").forEach(b=>b.classList.toggle("on",b.dataset.c===name));
+  $("#s3").hidden=false;$("#t3").textContent=`${name}: התובנה והעסקים`;$("#biz").innerHTML="";$("#st3").textContent="מחפש עסקים מתאימים…";links();
+  $("#insight").innerHTML=(cur.need?`<b>💡 ${E(n.insight)}</b>`:`<b>💡 «${E(cur.title)}» מחופש ב${E(name)}.</b>`)+(list.length?`<p>מה מחפשים שם: ${list.slice(0,8).map(s=>`<a href="https://www.google.com/search?hl=iw&gl=il&q=${enc(s)}" target="_blank" rel="noopener">${E(s)}</a>`).join(" · ")}</p>`:"<p>לא נמצא כאן סימן חיפוש. העסקים מוצגים לפי סוג בלבד.</p>");
+  $("#s3").scrollIntoView({behavior:"auto"});
+  try{
+    const re=n.types.join("|"),a=`(around:4000,${c.lat},${c.lng})["name"]`,q=`[out:json][timeout:20];(${["amenity","shop","office","healthcare"].map(k=>`nwr${a}["${k}"~"^(${re})$"];`).join("")});out center tags 150;`;
+    const els=await overpass(q);if(my!==run||cur.city!==name)return;const seen=new Set;
+    const bz=els.filter(e=>!e.tags.brand).map(e=>{const t=e.tags,k=["amenity","shop","office","healthcare"].map(x=>t[x]).find(x=>n.types.includes(x));return{name:t["name:he"]||t.name,type:D.types[k]||"",phone:t.phone||t["contact:phone"]||t["contact:mobile"]||"",web:t.website||t["contact:website"]||"",addr:[t["addr:street"],t["addr:housenumber"]].filter(Boolean).join(" "),lat:e.lat??e.center?.lat,lng:e.lon??e.center?.lon}}).filter(b=>b.lat&&!CHAIN.test(b.name)&&!seen.has(b.name)&&seen.add(b.name)).sort((x,y)=>!!y.phone-!!x.phone);
+    $("#st3").textContent=bz.length?`${bz.length} עסקים מתאימים ב${name}${bz.length>12?". מוצגים 12, וכולם על המפה":""}.`:"לא נמצאו עסקים במפה החופשית. פתחו סריקה ב-Leads Radar.";
+    $("#biz").innerHTML=bz.slice(0,12).map(b=>`<article class="c"><h3>${E(b.name)}</h3><div class="mut">${E([b.type,b.addr].filter(Boolean).join(" · "))}</div><div class="act">${b.phone?`<a class="b" href="tel:${E(b.phone.split(/[;,]/)[0].replace(/[^\d+]/g,""))}">📞&nbsp;<span dir="ltr">${E(b.phone.split(/[;,]/)[0])}</span></a>`:""}<a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${enc(b.name+" "+name)}">🗺️ גוגל מפות</a><a class="b" target="_blank" rel="noopener" href="${HUB}leads-radar/?kw=${enc(b.name)}">📊 Leads Radar</a>${cur.need?`<button type="button" data-m="${E(b.name)}">📋 הודעה</button>`:""}</div></article>`).join("");
+    if(map){bizL.clearLayers();bz.forEach(b=>L.circleMarker([b.lat,b.lng],{radius:6,color:css("--card"),weight:1,fillColor:css("--acc"),fillOpacity:.95}).bindPopup(`<b>${E(b.name)}</b><br>${E(b.type)}${b.phone?"<br>"+E(b.phone):""}`).addTo(bizL));map.setView([c.lat,c.lng],13)}
+  }catch(e){ if(my===run&&cur.city===name)$("#st3").innerHTML=`מאגר העסקים החופשי עמוס כרגע. <button type="button" id="again">נסה שוב</button>`; const g=$("#again"); if(g)g.onclick=()=>city(name); }
+}
+function links(){
+  const w=cur.words[0],n=cur.need,c=cur.city&&D.cities.find(x=>x.n===cur.city),q=enc(w),A=(u,t)=>`<a class="b" target="_blank" rel="noopener" href="${E(u)}">${t}</a>`;
+  $("#goog").innerHTML=A(`https://trends.google.com/trends/explore?geo=IL&hl=iw&q=${q}`,"📈 Google Trends: מפה לפי אזור")+A("https://ads.google.com/aw/keywordplanner/home","🔢 Keyword Planner: כמות לפי עיר")+A(`https://www.google.com/alerts?hl=iw&q=${q}`,"🔔 Google Alerts: מעקב קבוע")+A("https://search.google.com/search-console/performance/search-analytics","🌐 Search Console: מה הביא לאתר שלך");
+  $("#tools").innerHTML=A(`${HUB}niche-hunter/?seed=${enc(n?n.q[0]:w)}&auto=1`,"💡 רדאר מילים: צייד הנישות")+A(`${HUB}needs-map/?kw=${enc(n?n.kw:"")}${c?`&lat=${c.lat}&lng=${c.lng}&addr=${enc(c.n)}`:""}${n?`&need=${n.id}`:""}`,"🧭 רדאר צרכים")+A(`${HUB}niche-hunter/#pmHome`,"🔥 רדאר כאבים")+A(`${HUB}leads-radar/?kw=${enc(n?n.kw:w)}`,"📍 רדאר לידים");
+}
+function founds(){ const f=cur.need?D.found.filter(x=>x.n.includes(cur.need.id)&&(!x.end||new Date(x.end+"T23:59:59")>=new Date())):[];
+  $("#found").innerHTML=f.length?f.map(x=>`<article class="c"><h3><a href="${E(x.u)}" target="_blank" rel="noopener">${E(x.t)}</a></h3><div class="mut">${E([x.src,x.pay,x.end?"עד "+x.end.split("-").reverse().map(Number).join("."):""].filter(Boolean).join(" · "))}</div><p class="mut">${E(x.note)}</p></article>`).join("")+`<p class="mut">נבדק ב-${E(D.checked)}. הרשימה לא מתעדכנת לבד.</p>`:`<p class="mut">אין בקשות פתוחות שמורות לצורך הזה.</p>`; }
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.id){const n=D.needs.find(x=>x.id===b.dataset.id);$("#word").value="";search(n)}else if(b.dataset.c)city(b.dataset.c);else if(b.dataset.m){const t=cur.need.msg.replace("{name}",b.dataset.m)+"\n"+D.sign;try{await navigator.clipboard.writeText(t);b.textContent="✓ הועתק"}catch(x){prompt("העתיקו את ההודעה:",t)}setTimeout(()=>b.textContent="📋 הודעה",1800)}});
+const go=()=>{const v=$("#word").value.trim();if(!v)return $("#word").focus();search(D.needs.find(n=>n.he===v),v)};$("#go").onclick=go;$("#word").onkeydown=e=>{if(e.key==="Enter")go()};
+fetch("data.json").then(r=>r.json()).then(async d=>{D=d;$("#needs").innerHTML=d.needs.map(n=>`<button type="button" data-id="${n.id}" aria-pressed="false">${E(n.he)}</button>`).join("");const p=new URLSearchParams(location.search),q=p.get("need")||p.get("word");if(q){const n=d.needs.find(x=>x.id===q||x.he===q);await search(n,q);if(p.get("city")&&d.cities.some(c=>c.n===p.get("city")))city(p.get("city"))}}).catch(()=>$("#needs").textContent="הנתונים לא נטענו. רעננו את הדף.");
+</script></body></html>

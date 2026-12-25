@@ -8,7 +8,7 @@
   var me=document.currentScript||document.querySelector('script[src*="guide.js"]');
   var FEATURE=(me&&me.getAttribute("data-feature"))||"hub";
   var BASE="https://shaharprod.github.io/leads-niche-hub/";
-  var L={hub:BASE, niche:BASE+"niche-hunter/", radar:BASE+"leads-radar/", needs:BASE+"needs-map/", guide:BASE+"guide.html",
+  var L={hub:BASE, niche:BASE+"niche-hunter/", radar:BASE+"leads-radar/", needs:BASE+"needs-map/", sys:BASE+"radar/", guide:BASE+"guide.html",
     lead:"https://shaharprod.github.io/RAVMESER/lead.html", wa:"https://whatsapp.com/channel/0029VbD64bG6BIEkkMpXzb08"};
   function a(href,txt){ return '<a href="'+href+'" target="_blank" rel="noopener">'+txt+'</a>'; }
 
@@ -82,7 +82,7 @@
    +'.v{--bg:#fff;--ink:#1b1f2a;--mut:#5b6475;--line:#e3e6ee;--acc:#4f5bff;--acs:#eceeff;--b:#7a4fd6;--bs:#f2ecff;--c:#e0663a;--cs:#fdefe8;--o:#12a26b;--os:#e1f6ec}'
    +'@media (prefers-color-scheme:dark){.v{--bg:#171b26;--ink:#e9ecf3;--mut:#a2abbd;--line:#2b3240;--acc:#8b93ff;--acs:#252a50;--b:#b196ff;--bs:#2a2340;--c:#ff8a5c;--cs:#35231b;--o:#34d399;--os:#15352a}}'
    +'.bar{direction:rtl;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 12px;background:var(--bg);border-bottom:1px solid var(--line);color:var(--ink);font-size:13px;line-height:1.5}'
-   +'.bar b{font-weight:700}.chip{border-radius:999px;padding:2px 10px;white-space:nowrap}'
+   +'.bar[hidden]{display:none}.bar b{font-weight:700}.chip{border-radius:999px;padding:2px 10px;white-space:nowrap}'
    +'.cb{background:var(--bs);color:var(--b)}.cc{background:var(--cs);color:var(--c)}.co{background:var(--os);color:var(--o)}'
    +'.btn{border:0;border-radius:999px;padding:4px 12px;background:var(--acc);color:#fff;font-weight:700;font-size:13px;cursor:pointer}'
    +'.x{margin-inline-start:auto;background:transparent;color:var(--mut);border:0;cursor:pointer;font-size:15px}'
@@ -107,7 +107,8 @@
     root.innerHTML='<style>'+CSS+'</style><div class="v">'
       +'<div class="bar" '+(hidden?'style="display:none"':'')+'><b>שלושת הצדדים בכלי הזה:</b>'
       +'<span class="chip cb">🏪 בעלי עסקים</span><span class="chip cc">👥 הלקוחות שלהם</span><span class="chip co">🧭 המשרד שלך: פתרון, הטמעה, הדרכה</span>'
-      +'<button class="btn" data-open>📘 מדריך קל</button><button class="x" data-hide title="הסתר את הפס">✕</button></div>'
+      +'<b>'+a(L.sys,"🛰️ מערכת ראדר")+'</b><button class="btn" data-open>📘 מדריך קל</button><button class="x" data-hide title="הסתר את הפס">✕</button></div>'
+      +'<div class="bar" data-off hidden style="background:#fff4dc;color:#5c3d00"><b>⚠️ הדפדפן הזה לא מחובר למפתחות שלך.</b><span>המפתחות והלידים שמורים בדפדפן שבו הוגדרו. אפשר להביא אותם מהגיבוי בדרייב.</span><button class="btn" data-conn>🔗 חבר מהגיבוי</button></div>'
       +'<button class="fab" data-open title="מדריך קל">📘 מדריך</button>'
       +'<div class="ov" data-close></div>'
       +'<div class="pn" role="dialog" aria-label="מדריך קל"><button class="cls" data-close aria-label="סגירה">✕</button>'
@@ -119,6 +120,10 @@
       +'<h4>'+(FEATURE==="hub"?"הסדר הנכון בין הכלים":"השילוב עם שאר הכלים")+'</h4><div class="fl">'+flow+'</div>'
       +'<div class="ft">המדריך המלא לשילוב בין הכלים: '+a(L.guide,"📗 מדריך המערכת")+' · '+a(L.hub,"🏠 ה-Hub")+' · '+a(L.lead,"דף הלידים שלך")+'</div>'
       +'</div></div>';
+    var off=root.querySelector("[data-off]"), conn=root.querySelector("[data-conn]");
+    function hasKey(){ try{ var names=["hub_lr_settings","lr_settings","hub_nm_settings"]; for(var i=0;i<names.length;i++){ var s=JSON.parse(localStorage.getItem(names[i])||"{}"); if(s.key||s.gkey) return true; } return !!(localStorage.getItem("hub_lr_apikey")||localStorage.getItem("lr_apikey")); }catch(e){ return false; } }
+    if(hasKey()) off.remove(); else { off.hidden=false; conn.addEventListener("click",function(){ if(window.hubDriveOpen) window.hubDriveOpen(); else location.href=L.needs+"?connect=1"; }); }
+    if(FEATURE==="needs" && /[?&]connect=1/.test(location.search) && window.hubDriveOpen) window.hubDriveOpen();
     var pn=root.querySelector(".pn"), ov=root.querySelector(".ov"), bar=root.querySelector(".bar");
     function open(){ pn.classList.add("on"); ov.classList.add("on"); }
     function close(){ pn.classList.remove("on"); ov.classList.remove("on"); }
@@ -128,7 +133,7 @@
     document.addEventListener("keydown",function(e){ if(e.key==="Escape") close(); });
     document.body.insertBefore(host, document.body.firstChild);
     window.hubGuideOpen=open;
-    if(!LS.get("hub_guide_seen_"+FEATURE)){ LS.set("hub_guide_seen_"+FEATURE,"1"); setTimeout(open,700); }
+    if(!LS.get("hub_guide_seen_"+FEATURE) && !location.search){ LS.set("hub_guide_seen_"+FEATURE,"1"); setTimeout(open,700); }
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",build); else build();
 })();

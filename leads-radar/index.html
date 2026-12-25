@@ -159,6 +159,7 @@ table.cmp tr.me{background:rgba(79,124,255,.12)}table.cmp th{color:var(--mut);fo
   <a class="ghost hubnav" href="https://shaharprod.github.io/leads-niche-hub/">🏠 מרכז</a>
   <a class="ghost hubnav" href="https://shaharprod.github.io/leads-niche-hub/niche-hunter/">💡 צייד הנישות</a>
   <button class="ghost" onclick="hubDriveOpen()" title="גיבוי ושחזור בגוגל דרייב">☁️ גיבוי</button>
+  <a class="ghost" id="srvLogin" hidden href="https://shaharprod.github.io/leads-radar/login.html?stay=1" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 14px" title="ביקורת האתרים דורשת כניסה עם המייל">🔐 כניסה לשרת</a>
   <button class="ghost" id="btnSettings">⚙️ הגדרות</button>
   <button class="ghost" id="btnHelp">❓ עזרה</button>
 </header>
@@ -658,6 +659,7 @@ $('btnScan').onclick = async ()=>{
 async function auditSite(url){
   try{
     const r = await fetchT((settings.api||DEFAULT_API)+'?url='+encodeURIComponent(url), {}, 30000);
+    if(r.status===401) return {error:'צריך להתחבר פעם אחת לשרת הביקורת. לוחצים «🔐 כניסה לשרת» למעלה, ואז מנתחים שוב.'};
     if(!r.ok) return {error:'שרת הביקורת החזיר '+r.status};
     return await r.json();
   }catch(e){ return {error: e.name==='AbortError' ? 'פג הזמן (30 שניות) — האתר איטי מאוד או חסום' : 'שגיאת רשת: '+e.message}; }
@@ -2136,6 +2138,18 @@ if(results.length) log('נטענו '+results.length+' תוצאות מהסריק�
   }
   window.hubDriveOpen=()=>{ gis().catch(()=>{}); const d=ui(); d._showLast(); d.querySelector("[data-st]").innerHTML=""; d.querySelector("[data-list]").innerHTML=""; d.showModal(); };
 })();
+</script>
+<script type="module">
+/* HUB: the audit server accepts calls only with a Leads Radar session. Same site as the original app, so one sign-in there serves both. */
+try{
+  const { StytchHeadlessClient } = await import("https://esm.sh/@stytch/vanilla-js@5.45.1/headless");
+  const st = new StytchHeadlessClient("public-token-live-2d63e7da-99ba-47f6-9b06-14c03f61fb61"); // public token, not a secret
+  const jwt = () => { try{ const t=st.session.getTokens(); return t&&t.session_jwt||""; }catch(e){ return ""; } };
+  const orig = window.fetchT;
+  window.fetchT = (url,opts={},ms) => { const j=String(url).startsWith(DEFAULT_API)?jwt():""; return orig(url, j?Object.assign({},opts,{headers:Object.assign({},opts.headers||{},{"X-LR-Session":j})}):opts, ms); };
+  const show = () => { document.getElementById("srvLogin").hidden = !!st.session.getSync(); };
+  show(); st.session.onChange(show); window.addEventListener("focus",show);
+}catch(e){ document.getElementById("srvLogin").hidden=false; }
 </script>
 <script src="https://shaharprod.github.io/leads-niche-hub/guide.js" data-feature="radar" defer></script>
 </body>
